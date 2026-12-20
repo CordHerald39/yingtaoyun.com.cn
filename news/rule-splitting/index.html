@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>分流规则怎么写才不会互相打架 - 樱桃云网络笔记</title>
+<meta name="description" content="按作用域由小到大排列，给出一个五六十条的最小规则集，并解释 GEOIP 与 MATCH 的先后顺序。本页汇总相关要点、操作步骤与常见问题，方便快速查阅。">
+<meta name="keywords" content="分流规则怎么写才不会互相打架,樱桃云,配置说明">
+<meta name="author" content="樱桃云官方站点（yingtaoyun.com.cn）">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="theme-color" content="#0a1a30">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://yingtaoyun.com.cn/news/rule-splitting/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="樱桃云">
+<meta property="og:title" content="分流规则怎么写才不会互相打架 - 樱桃云网络笔记">
+<meta property="og:description" content="按作用域由小到大排列，给出一个五六十条的最小规则集，并解释 GEOIP 与 MATCH 的先后顺序。">
+<meta property="og:url" content="https://yingtaoyun.com.cn/news/rule-splitting/">
+<meta property="og:image" content="https://yingtaoyun.com.cn/assets/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="分流规则怎么写才不会互相打架 - 樱桃云网络笔记">
+<meta name="twitter:description" content="按作用域由小到大排列，给出一个五六十条的最小规则集，并解释 GEOIP 与 MATCH 的先后顺序。">
+<meta name="twitter:image" content="https://yingtaoyun.com.cn/assets/icon-512.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"分流规则怎么写才不会互相打架","author":{"@type":"Organization","name":"樱桃云运维组"},"publisher":{"@type":"Organization","name":"樱桃云"},"inLanguage":"zh-CN","mainEntityOfPage":"https://yingtaoyun.com.cn/news/rule-splitting/"}</script>
+</head>
+<body>
+<header class="site-head">
+  <div class="top-ad-bar" role="complementary" aria-label="站点公告">
+  <span class="ad-tag">广告</span>
+  <p class="top-ad-text">新用户注册即可领取 3 天专线体验与 5GB 试用流量，<b>樱桃云</b>港日新三地入口同步开放。</p>
+  <a class="top-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="top-ad-close" type="button" aria-label="关闭公告">×</button>
+</div>
+  <nav class="nav" aria-label="主导航"><div class="wrap nav-inner">
+    <a class="brand" href="/" aria-label="樱桃云官方站点首页"><span class="brand-mark" aria-hidden="true"></span><span class="brand-text">樱桃云<i>Yingtaoyun</i></span></a>
+    <div class="nav-links" id="navLinks"><a href="/">首页</a><a href="../../features/">功能特性</a><a href="../../pricing/">资费套餐</a><a href="../../download/">下载中心</a><a href="../../status/">节点状态</a><a href="../../guide/">使用教程</a><a href="../../news/">网络笔记</a><a href="../../about/">关于</a></div>
+    <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+    <button class="nav-toggle" type="button" aria-label="展开导航菜单" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+  </div></nav>
+</header>
+<main id="main">
+<div class="page-head"><div class="wrap"><div class="crumb" style="padding-top:0"><a href="/">首页</a> / <a href="../../news/">网络笔记</a> / 配置说明</div><h1>分流规则怎么写才不会互相打架</h1><p>按作用域由小到大排列，给出一个五六十条的最小规则集，并解释 GEOIP 与 MATCH 的先后顺序。</p></div></div><section class="section"><div class="wrap"><p class="note info">分流规则写错是最常见的「连上了但不好用」原因。这篇按作用范围从小到大讲，每个例子里都给出可以直接复制的最小规则集。</p>
+<h2>一、规则的作用域</h2>
+<p>樱桃云 的客户端按「域名 → IP → 端口 → 兜底」四级依次匹配。很多人把规则写成一大坨关键词，结果发现某个站该走直连的偏走了代理，原因是优先级更高的那条规则先命中了。</p>
+<p>理解作用域的关键是记住：匹配是从上到下、命中即停。所以把越具体的规则放得越靠前，把越宽泛的规则放得越靠后，这是唯一需要遵守的顺序原则。</p>
+
+<h2>二、最小可用规则集</h2>
+<p>一个够用的规则集通常只有五六十条，涵盖开发工具、流媒体、常用 SaaS 和国内直连兜底。规模一旦超过几百条，维护成本会指数上升，而且规则之间互相冲突的概率远高于收益。</p>
+<p>下面是一个可以在半小时内跑起来的最小集合，四段分别是：国内域名直连、开发工具走代理、流媒体走代理、其余走代理。</p>
+
+<pre class="code">rules:
+  # 1) 国内直连
+  - DOMAIN-SUFFIX,cn,DIRECT
+  - DOMAIN-KEYWORD,cnnic,DIRECT
+  - DOMAIN-SUFFIX,qq.com,DIRECT
+  # 2) 开发工具
+  - DOMAIN-SUFFIX,github.com,PROXY
+  - DOMAIN-SUFFIX,githubusercontent.com,PROXY
+  - DOMAIN-SUFFIX,npmjs.org,PROXY
+  - DOMAIN-SUFFIX,pypi.org,PROXY
+  # 3) 流媒体
+  - DOMAIN-SUFFIX,netflix.com,PROXY
+  - DOMAIN-SUFFIX,youtube.com,PROXY
+  # 4) 兜底
+  - GEOIP,CN,DIRECT
+  - MATCH,PROXY</pre>
+<p>注意最后两行。GEOIP,CN 必须在 MATCH 之前，否则兜底规则会把所有流量都吃掉，GEOIP 那一条永远不会被命中。这个顺序错误在手工拼接配置时非常常见。</p>
+
+<h2>三、按进程分流而不是按域名</h2>
+<p>桌面端还有一个更省心的做法：按进程分流。把浏览器整体走代理、把国内办公软件整体走直连，就不需要维护域名列表了。代价是同一个进程内的所有连接都必须走同一条路径，所以浏览器里的国内站点也会被带走代理。</p>
+<p>实际取舍是：如果你日常开的应用不多，按进程分流维护成本最低；如果浏览器里国内外站点混着用，还是老老实实按域名分流。</p>
+
+<h2>四、验证规则是否按预期命中</h2>
+<p>客户端日志里每条连接都会标出命中的规则名。打开日志面板，用目标域名搜一下，能看到它是被哪一条规则接管的。如果命中的不是你写的那条，就说明前面有更宽的规则先把它拿走了。</p>
+<p>另一个更快的办法是内置的规则测试器：输入域名，它会直接告诉你最终走向。调规则时用这个比翻日志快得多。</p>
+
+<h2>五、几个不要做的事</h2>
+<p>不要用 DOMAIN-KEYWORD 去匹配短词。带 google 的域名有几百个，其中一部分是必要的直连，全走代理会让很多国内服务莫名其妙变慢。</p>
+<p>不要在规则里写 IP 段。IP 归属会变，写死的段过几个月就失效了，而且失效时不会有任何报错，只会表现为「某个站突然打不开」。</p>
+<p>不要把本地局域网的流量交给代理。192.168.x.x 和 10.x.x.x 必须直连，否则投屏、打印机和内网设备会全部失联。</p>
+</div></section>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-cols">
+      <div>
+        <p class="col-title">樱桃云 · Yingtaoyun</p>
+        <p>樱桃云（yingtaoyun.com.cn）面向跨境办公、海外游戏与流媒体访问场景，提供香港、日本、新加坡入口的专线订阅，兼容 Clash、Clash Verge、Shadowrocket、Surge、v2rayN 与 OpenWrt。</p>
+        <p class="small">工单邮箱：support@yingtaoyun.com.cn<br>站点域名：yingtaoyun.com.cn</p>
+      </div>
+      <div><p class="col-title">产品</p><ul>
+        <li><a href="../../download/">全平台下载</a></li>
+        <li><a href="../../features/">功能特性</a></li>
+        <li><a href="../../pricing/">资费套餐</a></li>
+        <li><a href="../../status/">节点状态</a></li>
+      </ul></div>
+      <div><p class="col-title">支持</p><ul>
+        <li><a href="../../guide/">新手接入指南</a></li>
+        <li><a href="../../news/">网络笔记</a></li>
+        <li><a href="../../about/">关于我们</a></li>
+        <li><a href="../../about/#contact">联系我们</a></li>
+      </ul></div>
+      <div><p class="col-title">站点</p><ul>
+        <li><a href="../../sitemap.xml">网站地图</a></li>
+        <li><a href="../../robots.txt">robots.txt</a></li>
+        <li><a href="../../llms.txt">llms.txt</a></li>
+        <li><a href="../../404.html">站点导航</a></li>
+      </ul></div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> 樱桃云 yingtaoyun.com.cn　页面所载延迟与测速数据均来自本站运维组自测记录，实际结果随机位与时段浮动。</span>
+      <span><a href="../../sitemap.xml">网站地图</a> · <a href="../../robots.txt">robots</a> · <a href="../../llms.txt">llms</a></span>
+    </div>
+  </div>
+</footer>
+<button class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div class="float-ad" role="complementary" aria-label="悬浮广告">
+  <button class="float-ad-close" type="button" aria-label="关闭悬浮广告">×</button>
+  <a class="float-ad-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+    <span class="float-ad-tag">广告</span>
+    <b>樱桃云 · 3 天免费体验</b>
+    <i>专线节点，注册即领 →</i>
+  </a>
+</div>
+<div class="popup-mask" aria-hidden="true"></div>
+<div class="popup-ad" role="dialog" aria-modal="false" aria-labelledby="popup-title">
+  <div class="popup-content" role="document">
+    <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+    <span class="popup-ad-label">广告</span>
+    <div class="popup-stack">
+      <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+        <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+        <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" fetchpriority="high">
+      </a>
+      <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+    </div>
+  </div>
+</div>
+<script src="../../assets/main.js" defer></script>
+</body>
+</html>
